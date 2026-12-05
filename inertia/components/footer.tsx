@@ -1,9 +1,9 @@
 import { NavLink } from '~/components/nav_link'
-import { HomeIcon, type HomeIconHandle as IconHandle } from '~/components/ui/home_icon'
-import { ListIcon } from '~/components/ui/list_icon'
+import { HomeIcon } from '~/components/ui/home_icon'
 import { SearchIcon } from '~/components/ui/search_icon'
 import { SettingsIcon } from '~/components/ui/settings_icon'
-import { useRef } from 'react'
+import { ClapIcon } from '~/components/ui/clap'
+import { TvIcon } from '~/components/ui/tv_icon'
 
 const LINKS = {
   className: 'data-current:text-primary p-3',
@@ -13,8 +13,12 @@ const LINKS = {
       icon: HomeIcon,
     },
     {
-      route: 'app.library.index',
-      icon: ListIcon,
+      route: 'app.library.movies.index',
+      icon: ClapIcon,
+    },
+    {
+      route: 'app.library.series.index',
+      icon: TvIcon,
     },
     {
       route: 'app.catalog.search',
@@ -28,20 +32,22 @@ const LINKS = {
 } as const
 
 function FooterNavLink({ link }: { link: (typeof LINKS.items)[number] }) {
-  const iconRef = useRef<IconHandle>(null)
-
-  function handleCurrentChange(current: boolean) {
-    if (current) iconRef.current?.startAnimation()
-  }
+  const icon =
+    link.route === 'app.home' ? (
+      <HomeIcon ref={null} />
+    ) : link.route === 'app.settings' ? (
+      <SettingsIcon ref={null} />
+    ) : link.route === 'app.catalog.search' ? (
+      <SearchIcon ref={null} />
+    ) : link.route === 'app.library.movies.index' ? (
+      <ClapIcon ref={null} size={24} />
+    ) : (
+      <TvIcon ref={null} />
+    )
 
   return (
-    <NavLink
-      key={link.route}
-      route={link.route}
-      onCurrentChange={handleCurrentChange}
-      className={LINKS.className}
-    >
-      <link.icon ref={iconRef} />
+    <NavLink key={link.route} route={link.route} className={LINKS.className}>
+      {icon}
     </NavLink>
   )
 }

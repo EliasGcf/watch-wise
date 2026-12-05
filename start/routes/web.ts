@@ -19,7 +19,7 @@ const group = router.group(() => {
 
   router
     .group(() => {
-      router.get('/', [controllers.web.Home, 'index']).as('home')
+      router.get('/', [controllers.web.Library, 'index']).as('home')
       router.post('logout', [controllers.web.Session, 'destroy'])
       router.get('catalog/search', [controllers.web.CatalogSearch, 'index']).as('catalog.search')
       router.get('library', [controllers.web.Library, 'index'])

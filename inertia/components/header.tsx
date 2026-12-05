@@ -14,7 +14,8 @@ import { useAfterFirstRender } from '~/hooks/use_after_first_render'
 
 const LINKS = [
   { route: 'app.home', name: 'Home' },
-  { route: 'app.library.index', name: 'Library' },
+  { route: 'app.library.movies.index', name: 'Movies' },
+  { route: 'app.library.series.index', name: 'Series' },
   { route: 'app.catalog.search', name: 'Catalog' },
   { route: 'app.settings', name: 'Settings' },
 ] satisfies { route: RouteNames; name: string }[]
