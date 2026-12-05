@@ -39,6 +39,7 @@ test.group('Catalog search', (group) => {
       password: 'secret123',
     })
 
+    await user.related('settings').create({ seerrUrl: 'http://seerr.local' })
     await browserContext.loginAs(user)
 
     const moviePage = await visit('/app/catalog/search?q=heat&type=movie')
@@ -65,6 +66,7 @@ test.group('Catalog search', (group) => {
       password: 'secret123',
     })
 
+    await user.related('settings').create({ seerrUrl: 'http://seerr.local' })
     await browserContext.loginAs(user)
 
     const page = await visit('/app/catalog/search')
@@ -77,6 +79,28 @@ test.group('Catalog search', (group) => {
       await page.getByRole('link', { name: 'Heat Vision and Jack' }).getAttribute('href'),
       'http://seerr.local/tv/series-1'
     )
+  })
+
+  test('only shows Seerr links from the signed-in user settings', async ({
+    browserContext,
+    visit,
+  }) => {
+    const configuredUser = await User.create({
+      fullName: 'Configured Viewer',
+      email: 'configured@example.com',
+      password: 'secret123',
+    })
+    await configuredUser.related('settings').create({ seerrUrl: 'http://seerr.local' })
+
+    const user = await User.create({
+      fullName: 'Unconfigured Viewer',
+      email: 'unconfigured@example.com',
+      password: 'secret123',
+    })
+    await browserContext.loginAs(user)
+
+    const page = await visit('/app/catalog/search')
+    await page.assertNotExists(page.getByRole('link', { name: 'Heat Vision and Jack' }))
   })
 
   test('provider failures are shown as catalog search limitations', async ({

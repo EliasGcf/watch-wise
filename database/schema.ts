@@ -84,6 +84,9 @@ export class UserSettingSchema extends BaseModel {
     'id',
     'radarrApiKey',
     'radarrUrl',
+    'seerrAuthHeader',
+    'seerrRequester',
+    'seerrUrl',
     'sonarrApiKey',
     'sonarrUrl',
     'updatedAt',
@@ -102,6 +105,12 @@ export class UserSettingSchema extends BaseModel {
   declare radarrApiKey: string | null
   @column()
   declare radarrUrl: string | null
+  @column()
+  declare seerrAuthHeader: string | null
+  @column()
+  declare seerrRequester: string | null
+  @column()
+  declare seerrUrl: string | null
   @column()
   declare sonarrApiKey: string | null
   @column()

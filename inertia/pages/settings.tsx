@@ -7,7 +7,13 @@ import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
-import { Field, FieldContent, FieldDescription, FieldLabel } from '~/components/ui/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { api } from '~/client'
 import { type InertiaProps } from '~/types'
@@ -34,6 +40,14 @@ export default function Settings({ user, settings, providerAvailability, oidc }:
   const [radarrApiKey, setRadarrApiKey] = useState('')
   const [sonarrConnected, setSonarrConnected] = useState(settings.sonarrConfigured)
   const [radarrConnected, setRadarrConnected] = useState(settings.radarrConfigured)
+  const seerrWebhookUrl = new URL('/api/webhooks/seerr', window.location.origin).href
+  const [seerrUrl, setSeerrUrl] = useState(settings.seerrUrl ?? '')
+  const [seerrRequester, setSeerrRequester] = useState(settings.seerrRequester ?? '')
+  const [seerrAuthHeader, setSeerrAuthHeader] = useState('')
+  const [seerrHasSecret, setSeerrHasSecret] = useState(settings.seerrHasSecret)
+  const [seerrSaved, setSeerrSaved] = useState(
+    Boolean(settings.seerrUrl || settings.seerrRequester || settings.seerrHasSecret)
+  )
   const [oidcForm, setOidcForm] = useState({
     enabled: oidc.enabled,
     issuerUrl: oidc.issuerUrl ?? '',
@@ -297,6 +311,123 @@ export default function Settings({ user, settings, providerAvailability, oidc }:
                   disabled={updateSettings.isPending || (!radarrApiKey && !radarrConnected)}
                 >
                   <SaveIcon className="size-4" /> Save connection
+                </Button>
+              </div>
+            </form>
+          </IntegrationCard>
+          <IntegrationCard
+            name="Seerr"
+            available={seerrSaved}
+            description="Open titles in Seerr and import your automatically approved requests."
+            unavailableMessage="Seerr is not configured for your user."
+          >
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                updateSettings.mutate(
+                  {
+                    body: {
+                      seerrUrl: seerrUrl.trim() || null,
+                      seerrRequester: seerrRequester.trim() || null,
+                      seerrAuthHeader: seerrAuthHeader.trim() || undefined,
+                    },
+                  },
+                  {
+                    onSuccess: ({ data: saved }) => {
+                      setSeerrUrl(saved.seerrUrl ?? '')
+                      setSeerrRequester(saved.seerrRequester ?? '')
+                      setSeerrAuthHeader('')
+                      setSeerrHasSecret(saved.seerrHasSecret)
+                      setSeerrSaved(
+                        Boolean(saved.seerrUrl || saved.seerrRequester || saved.seerrHasSecret)
+                      )
+                    },
+                  }
+                )
+              }}
+            >
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="seerr-url">Seerr URL</FieldLabel>
+                  <Input
+                    id="seerr-url"
+                    type="url"
+                    value={seerrUrl}
+                    placeholder="https://seerr.example.com"
+                    onChange={(event) => setSeerrUrl(event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="seerr-requester">Seerr username or email</FieldLabel>
+                  <Input
+                    id="seerr-requester"
+                    value={seerrRequester}
+                    aria-describedby="seerr-requester-description"
+                    onChange={(event) => setSeerrRequester(event.target.value)}
+                  />
+                  <FieldDescription id="seerr-requester-description">
+                    Use the username or email that appears on your Seerr requests.
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="seerr-auth-header">Authorization header</FieldLabel>
+                  <Input
+                    id="seerr-auth-header"
+                    type="password"
+                    autoComplete="new-password"
+                    value={seerrAuthHeader}
+                    placeholder={seerrHasSecret ? 'Configured' : undefined}
+                    aria-describedby="seerr-auth-header-description"
+                    onChange={(event) => setSeerrAuthHeader(event.target.value)}
+                  />
+                  <FieldDescription id="seerr-auth-header-description">
+                    Enter the value sent by your Seerr webhook. Leave it blank to keep the saved
+                    value.
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="seerr-webhook-url">Webhook URL</FieldLabel>
+                  <Input disabled id="seerr-webhook-url" value={seerrWebhookUrl} readOnly />
+                </Field>
+              </FieldGroup>
+              <div className="flex flex-wrap gap-2">
+                {seerrSaved && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={updateSettings.isPending}
+                    onClick={() =>
+                      updateSettings.mutate(
+                        { body: { disconnectSeerr: true } },
+                        {
+                          onSuccess: () => {
+                            setSeerrUrl('')
+                            setSeerrRequester('')
+                            setSeerrAuthHeader('')
+                            setSeerrHasSecret(false)
+                            setSeerrSaved(false)
+                          },
+                        }
+                      )
+                    }
+                  >
+                    Disconnect
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  disabled={
+                    updateSettings.isPending ||
+                    !(
+                      seerrSaved ||
+                      seerrUrl.trim() ||
+                      seerrRequester.trim() ||
+                      seerrAuthHeader.trim()
+                    )
+                  }
+                >
+                  <SaveIcon data-icon="inline-start" /> Save connection
                 </Button>
               </div>
             </form>

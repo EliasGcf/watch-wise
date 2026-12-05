@@ -35,9 +35,4 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Catalog Provider
   CATALOG_PROVIDER_DRIVER: Env.schema.enum(['fake', 'tmdb'] as const),
   TMDB_ACCESS_TOKEN: Env.schema.string.optionalWhen(process.env.CATALOG_PROVIDER_DRIVER === 'fake'),
-
-  // Seerr Webhook
-  SEERR_URL: Env.schema.string.optional({ format: 'url', tld: false }),
-  SEERR_USER: Env.schema.string.optional(),
-  SEERR_AUTH_HEADER: Env.schema.secret.optional(),
 })

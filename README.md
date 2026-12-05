@@ -88,21 +88,13 @@ The fake provider is intended for tests and controlled scenarios only:
 CATALOG_PROVIDER_DRIVER=fake
 ```
 
-## Seerr Webhook
+## Seerr
 
-Optional integration: Seerr can notify this app through `POST /api/webhooks/seerr` so a `MEDIA_AUTO_APPROVED` request automatically adds the movie or serie to the user's library.
+In **Settings → Integrations → Seerr**, save the Seerr URL to enable links from the catalog and series details. To import automatically approved requests, also save your Seerr username or email and the exact value Seerr sends in the `Authorization` header.
 
-Configure it with two optional env vars:
+The webhook URL shown in Settings points to `POST /api/webhooks/seerr`. Configure that destination in Seerr. Users sharing one Seerr webhook enter its same authorization header in their own settings. Watch Wise matches each `MEDIA_AUTO_APPROVED` event to a library using the requester and the saved header together.
 
-```env
-SEERR_USER=your_username_or_email
-SEERR_AUTH_HEADER=your_secret
-```
-
-- `SEERR_AUTH_HEADER` is the value the `Authorization` header of the webhook request must match.
-- `SEERR_USER` is the **username or email of the Watch Wise user** that will receive the titles in their library. The webhook only processes requests whose requestedBy username or email matches it, so the username or email used in Seerr **has to be the same as the one registered in this app and set in `SEERR_USER`**.
-
-When the vars are not set the endpoint responds `503` and the rest of the app is unaffected.
+After deploying and running migrations, existing installations can keep their webhook URL. Each user saves their Seerr settings in the app.
 
 ## Single Sign-On (OIDC)
 

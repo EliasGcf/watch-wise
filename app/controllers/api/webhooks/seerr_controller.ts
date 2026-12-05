@@ -1,21 +1,16 @@
 import User from '#models/user'
+import UserSettings from '#models/user_settings'
 import { catalog } from '#services/catalog_provider'
-import env from '#start/env'
 import { seerrWebhookValidator } from '#validators/seerr_webhook'
 import type { HttpContext } from '@adonisjs/core/http'
+import encryption from '@adonisjs/core/services/encryption'
 import { DateTime } from 'luxon'
 import { timingSafeEqual } from 'node:crypto'
 
 export default class SeerrController {
   async handle({ request, response }: HttpContext) {
-    const seerrUser = env.get('SEERR_USER')
-    const authHeader = env.get('SEERR_AUTH_HEADER')
-
-    if (!seerrUser || !authHeader) {
-      return response.serviceUnavailable({ error: 'Seerr webhook is not configured.' })
-    }
-
-    if (!this.hasValidAuthHeader(request.header('authorization'), authHeader)) {
+    const authHeader = request.header('authorization')
+    if (!authHeader) {
       return response.unauthorized({ error: 'Invalid webhook authorization header.' })
     }
 
@@ -25,19 +20,29 @@ export default class SeerrController {
 
     const payload = await request.validateUsing(seerrWebhookValidator)
 
-    const isRequester =
-      payload.request.requestedBy_username === seerrUser ||
-      payload.request.requestedBy_email === seerrUser
+    const requesterNames = [
+      payload.request.requestedBy_username,
+      payload.request.requestedBy_email,
+    ].flatMap((value) => {
+      const normalized = value?.trim().toLowerCase()
+      return normalized ? [normalized] : []
+    })
+    const requesterSettings = await UserSettings.query().whereIn('seerrRequester', requesterNames)
+    const authorizedSettings = requesterSettings.filter(({ seerrAuthHeader }) => {
+      const secret = seerrAuthHeader && encryption.decrypt<string>(seerrAuthHeader)
+      return secret ? this.hasValidAuthHeader(authHeader, secret) : false
+    })
 
-    if (!isRequester) {
-      return response.forbidden({ error: 'Unknown requester.' })
+    if (authorizedSettings.length === 0) {
+      return response.unauthorized({ error: 'Invalid webhook authorization header.' })
     }
 
-    const user = await User.query().where('username', seerrUser).orWhere('email', seerrUser).first()
-
-    if (!user) {
-      return response.internalServerError({ error: 'Seerr user was not found.' })
+    if (authorizedSettings.length > 1) {
+      return response.conflict({ error: 'Ambiguous requester.' })
     }
+
+    const user = await User.find(authorizedSettings[0].userId)
+    if (!user) return response.forbidden({ error: 'Unknown requester.' })
 
     const type = payload.media.media_type === 'tv' ? 'serie' : 'movie'
     const relation = type === 'movie' ? user.related('movies') : user.related('series')
@@ -57,23 +62,41 @@ export default class SeerrController {
       return response.notFound({ error: 'Catalog title could not be found.' })
     }
 
-    const entry = await relation.create({
-      provider: item.provider,
-      providerId: item.id,
-      name: item.name,
-      bannerPath: item.bannerPath,
-      posterPath: item.posterPath,
-      releasedAt: item.releasedAt ? DateTime.fromISO(item.releasedAt) : null,
-      summary: item.summary,
-    })
+    let entry
+    try {
+      entry = await relation.create({
+        provider: item.provider,
+        providerId: item.id,
+        name: item.name,
+        bannerPath: item.bannerPath,
+        posterPath: item.posterPath,
+        releasedAt: item.releasedAt ? DateTime.fromISO(item.releasedAt) : null,
+        summary: item.summary,
+      })
+    } catch (error) {
+      if (!this.isUniqueConstraintError(error)) throw error
+
+      // Another delivery may have inserted the same library entry after our read.
+      const concurrentEntry = await relation
+        .query()
+        .where('provider', 'tmdb')
+        .where('providerId', payload.media.tmdbId)
+        .first()
+      if (concurrentEntry) return response.noContent()
+      throw error
+    }
 
     return response.created(entry)
   }
 
-  private hasValidAuthHeader(header: string | undefined, expected: { release: () => string }) {
-    const secret = expected.release()
-    if (!header || header.length !== secret.length) return false
+  private hasValidAuthHeader(header: string, secret: string) {
+    const actual = Buffer.from(header)
+    const expected = Buffer.from(secret)
+    return actual.length === expected.length && timingSafeEqual(actual, expected)
+  }
 
-    return timingSafeEqual(Buffer.from(header), Buffer.from(secret))
+  private isUniqueConstraintError(error: unknown) {
+    if (typeof error !== 'object' || error === null || !('code' in error)) return false
+    return error.code === 'SQLITE_CONSTRAINT' && String(error).includes('UNIQUE constraint failed')
   }
 }

@@ -12,6 +12,9 @@ export default class UserSettingsTransformer extends BaseTransformer<UserSetting
       radarrConfigured: this.resource.radarrConfigured,
       activeProviderActions: this.resource.activeProviderActions,
       providerAvailability: this.resource.providerAvailability,
+      seerrUrl: this.resource.seerrUrl ?? null,
+      seerrHasSecret: Boolean(this.resource.seerrAuthHeader),
+      seerrRequester: this.resource.seerrRequester ?? null,
     }
   }
 }
