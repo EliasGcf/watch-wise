@@ -8,20 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class LibraryEntrySchema extends BaseModel {
-  static $columns = [
-    'bannerPath',
-    'createdAt',
-    'id',
-    'name',
-    'posterPath',
-    'provider',
-    'providerId',
-    'releasedAt',
-    'summary',
-    'type',
-    'updatedAt',
-    'userId',
-  ] as const
+  static $columns = ['bannerPath', 'createdAt', 'id', 'name', 'posterPath', 'provider', 'providerId', 'releasedAt', 'summary', 'type', 'updatedAt', 'userId'] as const
   $columns = LibraryEntrySchema.$columns
   @column()
   declare bannerPath: string | null
@@ -49,19 +36,27 @@ export class LibraryEntrySchema extends BaseModel {
   declare userId: number
 }
 
+export class OidcSettingSchema extends BaseModel {
+  static $columns = ['clientId', 'clientSecret', 'createdAt', 'enabled', 'id', 'issuerUrl', 'updatedAt'] as const
+  $columns = OidcSettingSchema.$columns
+  @column()
+  declare clientId: string | null
+  @column()
+  declare clientSecret: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare enabled: boolean
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare issuerUrl: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class UserSettingSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'deleteRadarrMovieFiles',
-    'deleteSonarrEpisodeFiles',
-    'id',
-    'radarrApiKey',
-    'radarrUrl',
-    'sonarrApiKey',
-    'sonarrUrl',
-    'updatedAt',
-    'userId',
-  ] as const
+  static $columns = ['createdAt', 'deleteRadarrMovieFiles', 'deleteSonarrEpisodeFiles', 'id', 'radarrApiKey', 'radarrUrl', 'sonarrApiKey', 'sonarrUrl', 'updatedAt', 'userId'] as const
   $columns = UserSettingSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -86,16 +81,7 @@ export class UserSettingSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'email',
-    'fullName',
-    'id',
-    'password',
-    'updatedAt',
-    'username',
-    'watchedTime',
-  ] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'oidcProvider', 'oidcSubject', 'password', 'updatedAt', 'username', 'watchedTime'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -105,6 +91,10 @@ export class UserSchema extends BaseModel {
   declare fullName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare oidcProvider: string | null
+  @column()
+  declare oidcSubject: string | null
   @column({ serializeAs: null })
   declare password: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -116,19 +106,7 @@ export class UserSchema extends BaseModel {
 }
 
 export class WatchedMarkSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'duration',
-    'episode',
-    'id',
-    'libraryEntryId',
-    'providerId',
-    'season',
-    'type',
-    'updatedAt',
-    'userId',
-    'watchedAt',
-  ] as const
+  static $columns = ['createdAt', 'duration', 'episode', 'id', 'libraryEntryId', 'providerId', 'season', 'type', 'updatedAt', 'userId', 'watchedAt'] as const
   $columns = WatchedMarkSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
