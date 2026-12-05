@@ -55,6 +55,10 @@ export class UserSettingSchema extends BaseModel {
     'deleteRadarrMovieFiles',
     'deleteSonarrEpisodeFiles',
     'id',
+    'radarrApiKey',
+    'radarrUrl',
+    'sonarrApiKey',
+    'sonarrUrl',
     'updatedAt',
     'userId',
   ] as const
@@ -67,6 +71,14 @@ export class UserSettingSchema extends BaseModel {
   declare deleteSonarrEpisodeFiles: boolean
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare radarrApiKey: string | null
+  @column()
+  declare radarrUrl: string | null
+  @column()
+  declare sonarrApiKey: string | null
+  @column()
+  declare sonarrUrl: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()

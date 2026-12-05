@@ -6,6 +6,10 @@ export default class UserSettingsTransformer extends BaseTransformer<UserSetting
     return {
       deleteSonarrEpisodeFiles: Boolean(this.resource.deleteSonarrEpisodeFiles),
       deleteRadarrMovieFiles: Boolean(this.resource.deleteRadarrMovieFiles),
+      sonarrUrl: this.resource.sonarrUrl,
+      sonarrConfigured: this.resource.sonarrConfigured,
+      radarrUrl: this.resource.radarrUrl,
+      radarrConfigured: this.resource.radarrConfigured,
       activeProviderActions: this.resource.activeProviderActions,
       providerAvailability: this.resource.providerAvailability,
     }

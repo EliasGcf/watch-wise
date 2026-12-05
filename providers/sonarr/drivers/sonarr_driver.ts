@@ -1,4 +1,4 @@
-import { client as sonarrClient } from '#generated/sonarr/client.gen'
+import { createClient } from '#generated/sonarr/client/client.gen'
 import { SonarrSdk } from '#generated/sonarr/sdk.gen'
 import {
   SonarrProvider,
@@ -16,7 +16,11 @@ export default class SonarrProviderDriver extends SonarrProvider {
     if (!config.baseUrl) throw new SonarrProviderError('Sonarr base URL is required.')
     if (!config.apiKey) throw new SonarrProviderError('Sonarr API key is required.')
 
-    sonarrClient.setConfig({ baseUrl: config.baseUrl, headers: { 'X-Api-Key': config.apiKey } })
+    const client = createClient({
+      baseUrl: config.baseUrl,
+      headers: { 'X-Api-Key': config.apiKey },
+    })
+    this.sonarr = new SonarrSdk({ client })
   }
 
   async deleteEpisodeFileByCatalogProviderId(providerId: string, season: number, episode: number) {
