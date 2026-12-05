@@ -7,10 +7,9 @@ import {
 } from '#providers/sonarr/types'
 
 export default class SonarrProviderDriver extends SonarrProvider {
-  constructor(
-    config: SonarrProviderDriverConfig,
-    private sonarr: SonarrSdk = new SonarrSdk()
-  ) {
+  private sonarr: SonarrSdk
+
+  constructor(config: SonarrProviderDriverConfig, sonarr?: SonarrSdk) {
     super()
 
     if (!config.baseUrl) throw new SonarrProviderError('Sonarr base URL is required.')
@@ -20,7 +19,7 @@ export default class SonarrProviderDriver extends SonarrProvider {
       baseUrl: config.baseUrl,
       headers: { 'X-Api-Key': config.apiKey },
     })
-    this.sonarr = new SonarrSdk({ client })
+    this.sonarr = sonarr ?? new SonarrSdk({ client })
   }
 
   async deleteEpisodeFileByCatalogProviderId(providerId: string, season: number, episode: number) {

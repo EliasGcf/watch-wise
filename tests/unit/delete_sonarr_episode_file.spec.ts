@@ -4,8 +4,8 @@ import User from '#models/user'
 import UserSettings from '#models/user_settings'
 import { WatchedEpisode } from '#models/watched_mark'
 import DeleteSonarrEpisodeFile from '#listeners/delete_sonarr_episode_file'
-import { sonarr } from '#services/sonarr_provider'
-import app from '@adonisjs/core/services/app'
+import SonarrProviderDriver from '#providers/sonarr/drivers/sonarr_driver'
+import encryption from '@adonisjs/core/services/encryption'
 import logger from '@adonisjs/core/services/logger'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
@@ -60,12 +60,14 @@ test.group('Delete Sonarr episode file listener', (group) => {
   })
 
   test('deletes the Sonarr episode file when enabled', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(sonarr, 'deleteEpisodeFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(SonarrProviderDriver.prototype, 'deleteEpisodeFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteSonarrEpisodeFile()
     const { user, serie } = await makeUserWithSerie()
-    await UserSettings.create({ userId: user.id, deleteSonarrEpisodeFiles: true })
+    await configureSonarr(user, true)
 
     const event = makeWatchedEvent(user, serie, false)
 
@@ -75,7 +77,9 @@ test.group('Delete Sonarr episode file listener', (group) => {
   })
 
   test('skips deletion when setting is disabled', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(sonarr, 'deleteEpisodeFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(SonarrProviderDriver.prototype, 'deleteEpisodeFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteSonarrEpisodeFile()
@@ -92,11 +96,14 @@ test.group('Delete Sonarr episode file listener', (group) => {
     assert,
     cleanup,
   }) => {
-    const stub = sinon.stub(sonarr, 'deleteEpisodeFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(SonarrProviderDriver.prototype, 'deleteEpisodeFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteSonarrEpisodeFile()
     const { user, serie } = await makeUserWithSerie()
+    await configureSonarr(user, false)
 
     const event = makeWatchedEvent(user, serie, true)
 
@@ -106,12 +113,10 @@ test.group('Delete Sonarr episode file listener', (group) => {
   })
 
   test('skips deletion when Sonarr is unavailable', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(sonarr, 'deleteEpisodeFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(SonarrProviderDriver.prototype, 'deleteEpisodeFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
-
-    const sonarrDriver = app.config.get('sonarr_provider.default')
-    app.config.set('sonarr_provider.default', undefined)
-    cleanup(() => app.config.set('sonarr_provider.default', sonarrDriver))
 
     const listener = new DeleteSonarrEpisodeFile()
     const { user, serie } = await makeUserWithSerie()
@@ -126,13 +131,13 @@ test.group('Delete Sonarr episode file listener', (group) => {
 
   test('logs error payload and does not throw on provider failure', async ({ assert, cleanup }) => {
     const stub = sinon
-      .stub(sonarr, 'deleteEpisodeFileByCatalogProviderId')
+      .stub(SonarrProviderDriver.prototype, 'deleteEpisodeFileByCatalogProviderId')
       .rejects(new Error('Fake Sonarr episode file deletion failed'))
     cleanup(() => stub.restore())
 
     const listener = new DeleteSonarrEpisodeFile()
     const { user, serie } = await makeUserWithSerie()
-    await UserSettings.create({ userId: user.id, deleteSonarrEpisodeFiles: true })
+    await configureSonarr(user, true)
 
     const loggerStub = sinon.stub(logger, 'error')
     cleanup(() => loggerStub.restore())
@@ -153,6 +158,15 @@ test.group('Delete Sonarr episode file listener', (group) => {
     })
   })
 })
+
+function configureSonarr(user: User, deleteSonarrEpisodeFiles: boolean) {
+  return UserSettings.create({
+    userId: user.id,
+    deleteSonarrEpisodeFiles,
+    sonarrUrl: 'http://sonarr.test',
+    sonarrApiKey: encryption.encrypt('test-key'),
+  })
+}
 
 function makeWatchedEvent(user: User, serie: Serie, deleteFile = false) {
   const watched = new WatchedEpisode()

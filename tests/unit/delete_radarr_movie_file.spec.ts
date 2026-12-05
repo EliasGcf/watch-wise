@@ -4,8 +4,8 @@ import User from '#models/user'
 import UserSettings from '#models/user_settings'
 import { WatchedMovie } from '#models/watched_mark'
 import DeleteRadarrMovieFile from '#listeners/delete_radarr_movie_file'
-import { radarr } from '#services/radarr_provider'
-import app from '@adonisjs/core/services/app'
+import RadarrProviderDriver from '#providers/radarr/drivers/radarr_driver'
+import encryption from '@adonisjs/core/services/encryption'
 import logger from '@adonisjs/core/services/logger'
 import testUtils from '@adonisjs/core/services/test_utils'
 import db from '@adonisjs/lucid/services/db'
@@ -58,12 +58,14 @@ test.group('Delete Radarr movie file listener', (group) => {
   })
 
   test('deletes the Radarr movie file when enabled', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(radarr, 'deleteMovieFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(RadarrProviderDriver.prototype, 'deleteMovieFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteRadarrMovieFile()
     const { user, movie } = await makeUserWithMovie()
-    await UserSettings.create({ userId: user.id, deleteRadarrMovieFiles: true })
+    await configureRadarr(user, true)
 
     const event = makeWatchedEvent(user, movie, false)
 
@@ -73,7 +75,9 @@ test.group('Delete Radarr movie file listener', (group) => {
   })
 
   test('skips deletion when setting is disabled', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(radarr, 'deleteMovieFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(RadarrProviderDriver.prototype, 'deleteMovieFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteRadarrMovieFile()
@@ -90,11 +94,14 @@ test.group('Delete Radarr movie file listener', (group) => {
     assert,
     cleanup,
   }) => {
-    const stub = sinon.stub(radarr, 'deleteMovieFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(RadarrProviderDriver.prototype, 'deleteMovieFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
 
     const listener = new DeleteRadarrMovieFile()
     const { user, movie } = await makeUserWithMovie()
+    await configureRadarr(user, false)
 
     const event = makeWatchedEvent(user, movie, true)
 
@@ -104,12 +111,10 @@ test.group('Delete Radarr movie file listener', (group) => {
   })
 
   test('skips deletion when Radarr is unavailable', async ({ assert, cleanup }) => {
-    const stub = sinon.stub(radarr, 'deleteMovieFileByCatalogProviderId').resolves()
+    const stub = sinon
+      .stub(RadarrProviderDriver.prototype, 'deleteMovieFileByCatalogProviderId')
+      .resolves()
     cleanup(() => stub.restore())
-
-    const radarrDriver = app.config.get('radarr_provider.default')
-    app.config.set('radarr_provider.default', undefined)
-    cleanup(() => app.config.set('radarr_provider.default', radarrDriver))
 
     const listener = new DeleteRadarrMovieFile()
     const { user, movie } = await makeUserWithMovie()
@@ -124,13 +129,13 @@ test.group('Delete Radarr movie file listener', (group) => {
 
   test('logs error payload and does not throw on provider failure', async ({ assert, cleanup }) => {
     const stub = sinon
-      .stub(radarr, 'deleteMovieFileByCatalogProviderId')
+      .stub(RadarrProviderDriver.prototype, 'deleteMovieFileByCatalogProviderId')
       .rejects(new Error('Fake Radarr movie file deletion failed'))
     cleanup(() => stub.restore())
 
     const listener = new DeleteRadarrMovieFile()
     const { user, movie } = await makeUserWithMovie()
-    await UserSettings.create({ userId: user.id, deleteRadarrMovieFiles: true })
+    await configureRadarr(user, true)
 
     const loggerStub = sinon.stub(logger, 'error')
     cleanup(() => loggerStub.restore())
@@ -149,6 +154,15 @@ test.group('Delete Radarr movie file listener', (group) => {
     })
   })
 })
+
+function configureRadarr(user: User, deleteRadarrMovieFiles: boolean) {
+  return UserSettings.create({
+    userId: user.id,
+    deleteRadarrMovieFiles,
+    radarrUrl: 'http://radarr.test',
+    radarrApiKey: encryption.encrypt('test-key'),
+  })
+}
 
 function makeWatchedEvent(user: User, movie: Movie, deleteFile = false) {
   const watched = new WatchedMovie()

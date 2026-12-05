@@ -1,20 +1,11 @@
 import User from '#models/user'
 import UserSettings from '#models/user_settings'
-import app from '@adonisjs/core/services/app'
+import encryption from '@adonisjs/core/services/encryption'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 test.group('User settings', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
-  group.each.setup(() => {
-    const sonarrDriver = app.config.get('sonarr_provider.default')
-    const radarrDriver = app.config.get('radarr_provider.default')
-
-    return () => {
-      app.config.set('sonarr_provider.default', sonarrDriver)
-      app.config.set('radarr_provider.default', radarrDriver)
-    }
-  })
 
   test('authenticated users get default provider-action settings', async ({ assert, client }) => {
     const user = await User.create({
@@ -22,9 +13,6 @@ test.group('User settings', (group) => {
       email: 'default-settings@example.com',
       password: 'secret123',
     })
-
-    app.config.set('sonarr_provider.default', 'fake')
-    app.config.set('radarr_provider.default', 'fake')
 
     const response = await client.get('/api/user/settings').loginAs(user)
 
@@ -38,8 +26,8 @@ test.group('User settings', (group) => {
           deleteRadarrMovieFiles: false,
         },
         providerAvailability: {
-          sonarr: true,
-          radarr: true,
+          sonarr: false,
+          radarr: false,
         },
       },
     })
@@ -56,12 +44,13 @@ test.group('User settings', (group) => {
       password: 'secret123',
     })
 
-    app.config.set('sonarr_provider.default', 'fake')
-    app.config.set('radarr_provider.default', 'fake')
-
     const response = await client
       .patch('/api/user/settings')
-      .json({ deleteSonarrEpisodeFiles: true })
+      .json({
+        deleteSonarrEpisodeFiles: true,
+        sonarrUrl: 'https://sonarr.example.com',
+        sonarrApiKey: 'sonarr-secret',
+      })
       .loginAs(user)
       .withCsrfToken()
 
@@ -76,7 +65,7 @@ test.group('User settings', (group) => {
         },
         providerAvailability: {
           sonarr: true,
-          radarr: true,
+          radarr: false,
         },
       },
     })
@@ -84,6 +73,41 @@ test.group('User settings', (group) => {
     const settings = await user.getSettings()
     assert.isTrue(Boolean(settings.deleteSonarrEpisodeFiles))
     assert.isFalse(Boolean(settings.deleteRadarrMovieFiles))
+    assert.equal(settings.sonarrUrl, 'https://sonarr.example.com')
+    assert.equal(encryption.decrypt(settings.sonarrApiKey!), 'sonarr-secret')
+    assert.notProperty(response.body().data, 'sonarrApiKey')
+  })
+
+  test('disconnecting Sonarr removes its saved credentials', async ({ assert, client }) => {
+    const user = await User.create({
+      fullName: 'Disconnected Settings',
+      email: 'disconnected-settings@example.com',
+      password: 'secret123',
+    })
+
+    await client
+      .patch('/api/user/settings')
+      .json({ sonarrUrl: 'https://sonarr.example.com', sonarrApiKey: 'sonarr-secret' })
+      .loginAs(user)
+      .withCsrfToken()
+
+    const response = await client
+      .patch('/api/user/settings')
+      .json({ disconnectSonarr: true })
+      .loginAs(user)
+      .withCsrfToken()
+
+    response.assertOk()
+    response.assertBodyContains({
+      data: {
+        sonarrConfigured: false,
+        providerAvailability: { sonarr: false },
+      },
+    })
+
+    const settings = await user.getSettings()
+    assert.isNull(settings.sonarrUrl)
+    assert.isNull(settings.sonarrApiKey)
   })
 
   test('settings updates reject enabling unavailable provider actions', async ({
@@ -95,9 +119,6 @@ test.group('User settings', (group) => {
       email: 'blocked-settings@example.com',
       password: 'secret123',
     })
-
-    app.config.set('sonarr_provider.default', undefined)
-    app.config.set('radarr_provider.default', undefined)
 
     const response = await client
       .patch('/api/user/settings')
@@ -135,9 +156,6 @@ test.group('User settings', (group) => {
       deleteRadarrMovieFiles: true,
     })
 
-    app.config.set('sonarr_provider.default', undefined)
-    app.config.set('radarr_provider.default', undefined)
-
     const response = await client.get('/api/user/settings').loginAs(user)
 
     response.assertOk()
@@ -168,8 +186,16 @@ test.group('User settings', (group) => {
       password: 'secret123',
     })
 
-    app.config.set('sonarr_provider.default', 'fake')
-    app.config.set('radarr_provider.default', 'fake')
+    await client
+      .patch('/api/user/settings')
+      .json({
+        sonarrUrl: 'https://sonarr.example.com',
+        sonarrApiKey: 'sonarr-secret',
+        radarrUrl: 'https://radarr.example.com',
+        radarrApiKey: 'radarr-secret',
+      })
+      .loginAs(user)
+      .withCsrfToken()
 
     const response = await client.get('/app/settings').withInertia().loginAs(user)
 
@@ -198,9 +224,6 @@ test.group('User settings', (group) => {
       deleteSonarrEpisodeFiles: true,
       deleteRadarrMovieFiles: true,
     })
-
-    app.config.set('sonarr_provider.default', undefined)
-    app.config.set('radarr_provider.default', undefined)
 
     const response = await client.get('/app/settings').withInertia().loginAs(user)
 

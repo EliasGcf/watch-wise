@@ -7,10 +7,9 @@ import {
 } from '#providers/radarr/types'
 
 export default class RadarrProviderDriver extends RadarrProvider {
-  constructor(
-    config: RadarrProviderDriverConfig,
-    private radarr: RadarrSdk = new RadarrSdk()
-  ) {
+  private radarr: RadarrSdk
+
+  constructor(config: RadarrProviderDriverConfig, radarr?: RadarrSdk) {
     super()
 
     if (!config.baseUrl) throw new RadarrProviderError('Radarr base URL is required.')
@@ -20,7 +19,7 @@ export default class RadarrProviderDriver extends RadarrProvider {
       baseUrl: config.baseUrl,
       headers: { 'X-Api-Key': config.apiKey },
     })
-    this.radarr = new RadarrSdk({ client })
+    this.radarr = radarr ?? new RadarrSdk({ client })
   }
 
   async deleteMovieFileByCatalogProviderId(providerId: string) {
