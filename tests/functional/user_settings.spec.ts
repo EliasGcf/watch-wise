@@ -48,7 +48,7 @@ test.group('User settings', (group) => {
       .patch('/api/user/settings')
       .json({
         deleteSonarrEpisodeFiles: true,
-        sonarrUrl: 'https://sonarr.example.com',
+        sonarrUrl: 'http://sonarr:8989',
         sonarrApiKey: 'sonarr-secret',
       })
       .loginAs(user)
@@ -73,7 +73,7 @@ test.group('User settings', (group) => {
     const settings = await user.getSettings()
     assert.isTrue(Boolean(settings.deleteSonarrEpisodeFiles))
     assert.isFalse(Boolean(settings.deleteRadarrMovieFiles))
-    assert.equal(settings.sonarrUrl, 'https://sonarr.example.com')
+    assert.equal(settings.sonarrUrl, 'http://sonarr:8989')
     assert.equal(encryption.decrypt(settings.sonarrApiKey!), 'sonarr-secret')
     assert.notProperty(response.body().data, 'sonarrApiKey')
   })
