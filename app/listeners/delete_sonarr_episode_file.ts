@@ -1,7 +1,8 @@
 import { type events } from '#generated/events'
 import Serie from '#models/serie'
 import UserSettings from '#models/user_settings'
-import { isSonarrAvailable, sonarr } from '#services/sonarr_provider'
+import SonarrProviderDriver from '#providers/sonarr/drivers/sonarr_driver'
+import encryption from '@adonisjs/core/services/encryption'
 import logger from '@adonisjs/core/services/logger'
 
 type Event = InstanceType<typeof events.EpisodeWatched>
@@ -17,10 +18,11 @@ export default class DeleteSonarrEpisodeFile {
   }
 
   async deleteEpisodeFile(event: Event) {
-    if (!isSonarrAvailable()) return
+    const settings = await UserSettings.findBy('userId', event.userId)
+    const sonarrApiKey = settings?.sonarrApiKey
+    if (!settings?.sonarrConfigured || !settings.sonarrUrl || !sonarrApiKey) return
 
     if (!event.deleteFile) {
-      const settings = await UserSettings.findBy('userId', event.userId)
       if (!settings?.activeProviderActions.deleteSonarrEpisodeFiles) return
     }
 
@@ -30,7 +32,13 @@ export default class DeleteSonarrEpisodeFile {
       .firstOrFail()
 
     try {
-      await sonarr.deleteEpisodeFileByCatalogProviderId(
+      const apiKey = encryption.decrypt(sonarrApiKey) as string
+      if (!apiKey) return
+
+      await new SonarrProviderDriver({
+        baseUrl: settings.sonarrUrl,
+        apiKey,
+      }).deleteEpisodeFileByCatalogProviderId(
         serie.providerId,
         event.watched.season,
         event.watched.episode

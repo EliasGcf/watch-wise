@@ -1,7 +1,8 @@
 import { type events } from '#generated/events'
 import Movie from '#models/movie'
 import UserSettings from '#models/user_settings'
-import { isRadarrAvailable, radarr } from '#services/radarr_provider'
+import RadarrProviderDriver from '#providers/radarr/drivers/radarr_driver'
+import encryption from '@adonisjs/core/services/encryption'
 import logger from '@adonisjs/core/services/logger'
 
 type Event = InstanceType<typeof events.MovieWatched>
@@ -17,10 +18,11 @@ export default class DeleteRadarrMovieFile {
   }
 
   async deleteMovieFile(event: Event) {
-    if (!isRadarrAvailable()) return
+    const settings = await UserSettings.findBy('userId', event.userId)
+    const radarrApiKey = settings?.radarrApiKey
+    if (!settings?.radarrConfigured || !settings.radarrUrl || !radarrApiKey) return
 
     if (!event.deleteFile) {
-      const settings = await UserSettings.findBy('userId', event.userId)
       if (!settings?.activeProviderActions.deleteRadarrMovieFiles) return
     }
 
@@ -30,7 +32,13 @@ export default class DeleteRadarrMovieFile {
       .firstOrFail()
 
     try {
-      await radarr.deleteMovieFileByCatalogProviderId(movie.providerId)
+      const apiKey = encryption.decrypt(radarrApiKey) as string
+      if (!apiKey) return
+
+      await new RadarrProviderDriver({
+        baseUrl: settings.radarrUrl,
+        apiKey,
+      }).deleteMovieFileByCatalogProviderId(movie.providerId)
     } catch (error) {
       logger.error(
         {

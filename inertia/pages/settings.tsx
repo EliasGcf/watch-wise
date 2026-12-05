@@ -28,6 +28,12 @@ export default function Settings({ user, settings, providerAvailability, oidc }:
   const [radarrChecked, setRadarrChecked] = useState(settings.deleteRadarrMovieFiles)
   const [pendingIntegration, setPendingIntegration] = useState<PendingIntegration>(null)
   const [username, setUsername] = useState(user?.username ?? '')
+  const [sonarrUrl, setSonarrUrl] = useState(settings.sonarrUrl ?? '')
+  const [sonarrApiKey, setSonarrApiKey] = useState('')
+  const [radarrUrl, setRadarrUrl] = useState(settings.radarrUrl ?? '')
+  const [radarrApiKey, setRadarrApiKey] = useState('')
+  const [sonarrConnected, setSonarrConnected] = useState(settings.sonarrConfigured)
+  const [radarrConnected, setRadarrConnected] = useState(settings.radarrConfigured)
   const [oidcForm, setOidcForm] = useState({
     enabled: oidc.enabled,
     issuerUrl: oidc.issuerUrl ?? '',
@@ -136,25 +142,81 @@ export default function Settings({ user, settings, providerAvailability, oidc }:
             description="Episode cleanup for watched entries."
             unavailableMessage="Sonarr is unavailable because no Sonarr provider is configured."
           >
-            <ProviderToggle
-              id="delete-sonarr-episode-files"
-              label="Delete watched episode files"
-              description="After you mark an episode watched, remove its Sonarr-managed file."
-              checked={sonarrChecked}
-              disabled={updateSettings.isPending}
-              pending={pendingIntegration === 'sonarr'}
-              onChange={(checked) => {
-                setSonarrChecked(checked)
-                setPendingIntegration('sonarr')
+            <form
+              className="mb-4 flex flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
                 updateSettings.mutate(
-                  { body: { deleteSonarrEpisodeFiles: checked } },
+                  { body: { sonarrUrl, sonarrApiKey } },
                   {
-                    onError: () => setSonarrChecked(!checked),
-                    onSettled: () => setPendingIntegration(null),
+                    onSuccess: () => {
+                      setSonarrConnected(true)
+                      setSonarrApiKey('')
+                    },
                   }
                 )
               }}
-            />
+            >
+              <Input
+                aria-label="Sonarr URL"
+                placeholder="https://sonarr.example.com"
+                value={sonarrUrl}
+                onChange={(event) => setSonarrUrl(event.target.value)}
+              />
+              <Input
+                aria-label="Sonarr API key"
+                type="password"
+                placeholder={sonarrConnected ? 'Saved API key (leave blank to keep)' : 'API key'}
+                value={sonarrApiKey}
+                onChange={(event) => setSonarrApiKey(event.target.value)}
+              />
+              <ProviderToggle
+                id="delete-sonarr-episode-files"
+                label="Delete watched episode files"
+                description="After you mark an episode watched, remove its Sonarr-managed file."
+                checked={sonarrChecked}
+                disabled={updateSettings.isPending}
+                pending={pendingIntegration === 'sonarr'}
+                onChange={(checked) => {
+                  setSonarrChecked(checked)
+                  setPendingIntegration('sonarr')
+                  updateSettings.mutate(
+                    { body: { deleteSonarrEpisodeFiles: checked } },
+                    {
+                      onError: () => setSonarrChecked(!checked),
+                      onSettled: () => setPendingIntegration(null),
+                    }
+                  )
+                }}
+              />
+              <div className="mt-4 flex justify-end gap-2">
+                {sonarrConnected && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      updateSettings.mutate(
+                        { body: { disconnectSonarr: true } },
+                        {
+                          onSuccess: () => {
+                            setSonarrConnected(false)
+                            setSonarrUrl('')
+                          },
+                        }
+                      )
+                    }
+                  >
+                    Disconnect
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  disabled={updateSettings.isPending || (!sonarrApiKey && !sonarrConnected)}
+                >
+                  <SaveIcon className="size-4" /> Save connection
+                </Button>
+              </div>
+            </form>
           </IntegrationCard>
 
           <IntegrationCard
@@ -163,25 +225,81 @@ export default function Settings({ user, settings, providerAvailability, oidc }:
             description="Movie cleanup for completed watches."
             unavailableMessage="Radarr is unavailable because no Radarr provider is configured."
           >
-            <ProviderToggle
-              id="delete-radarr-movie-files"
-              label="Delete watched movie files"
-              description="After you mark a movie watched, remove its Radarr-managed file."
-              checked={radarrChecked}
-              disabled={updateSettings.isPending}
-              pending={pendingIntegration === 'radarr'}
-              onChange={(checked) => {
-                setRadarrChecked(checked)
-                setPendingIntegration('radarr')
+            <form
+              className="mb-4 flex flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
                 updateSettings.mutate(
-                  { body: { deleteRadarrMovieFiles: checked } },
+                  { body: { radarrUrl, radarrApiKey } },
                   {
-                    onError: () => setRadarrChecked(!checked),
-                    onSettled: () => setPendingIntegration(null),
+                    onSuccess: () => {
+                      setRadarrConnected(true)
+                      setRadarrApiKey('')
+                    },
                   }
                 )
               }}
-            />
+            >
+              <Input
+                aria-label="Radarr URL"
+                placeholder="https://radarr.example.com"
+                value={radarrUrl}
+                onChange={(event) => setRadarrUrl(event.target.value)}
+              />
+              <Input
+                aria-label="Radarr API key"
+                type="password"
+                placeholder={radarrConnected ? 'Saved API key (leave blank to keep)' : 'API key'}
+                value={radarrApiKey}
+                onChange={(event) => setRadarrApiKey(event.target.value)}
+              />
+              <ProviderToggle
+                id="delete-radarr-movie-files"
+                label="Delete watched movie files"
+                description="After you mark a movie watched, remove its Radarr-managed file."
+                checked={radarrChecked}
+                disabled={updateSettings.isPending}
+                pending={pendingIntegration === 'radarr'}
+                onChange={(checked) => {
+                  setRadarrChecked(checked)
+                  setPendingIntegration('radarr')
+                  updateSettings.mutate(
+                    { body: { deleteRadarrMovieFiles: checked } },
+                    {
+                      onError: () => setRadarrChecked(!checked),
+                      onSettled: () => setPendingIntegration(null),
+                    }
+                  )
+                }}
+              />
+              <div className="mt-4 flex justify-end gap-2">
+                {radarrConnected && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      updateSettings.mutate(
+                        { body: { disconnectRadarr: true } },
+                        {
+                          onSuccess: () => {
+                            setRadarrConnected(false)
+                            setRadarrUrl('')
+                          },
+                        }
+                      )
+                    }
+                  >
+                    Disconnect
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  disabled={updateSettings.isPending || (!radarrApiKey && !radarrConnected)}
+                >
+                  <SaveIcon className="size-4" /> Save connection
+                </Button>
+              </div>
+            </form>
           </IntegrationCard>
         </div>
       </section>
@@ -346,7 +464,7 @@ function IntegrationCard({
         </div>
         <CardDescription>{available ? description : unavailableMessage}</CardDescription>
       </CardHeader>
-      {available && <CardContent>{children}</CardContent>}
+      <CardContent>{children}</CardContent>
     </Card>
   )
 }
