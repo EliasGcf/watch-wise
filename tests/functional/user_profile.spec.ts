@@ -79,7 +79,7 @@ test.group('User profile', (group) => {
     await page.click('button[type="submit"]')
 
     await page.assertPath('/app')
-    await page.assertTextContains('body', 'The screen is waiting')
+    await page.assertExists(page.getByLabel('Search your library'))
   })
 
   test('users can log in with their email', async ({ visit }) => {
@@ -95,6 +95,6 @@ test.group('User profile', (group) => {
     await page.click('button[type="submit"]')
 
     await page.assertPath('/app')
-    await page.assertTextContains('body', 'The screen is waiting')
+    await page.assertExists(page.getByLabel('Search your library'))
   })
 })

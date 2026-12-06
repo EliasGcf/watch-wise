@@ -1,16 +1,16 @@
 import { router } from '@inertiajs/react'
 
 export function reloadOnHistoryNavigation() {
-  let restoringHistory = false
-
-  window.addEventListener('popstate', () => (restoringHistory = true))
+  let pendingReload: number | undefined
 
   router.on('navigate', (event) => {
-    if (!restoringHistory) return
+    if (pendingReload !== undefined) window.cancelAnimationFrame(pendingReload)
+    if (event.detail.type !== 'history') return
 
-    restoringHistory = false
-
-    window.requestAnimationFrame(() => {
+    const historyUrl = new URL(event.detail.page.url, window.location.href)
+    pendingReload = window.requestAnimationFrame(() => {
+      pendingReload = undefined
+      if (window.location.href !== historyUrl.href) return
       router.reload({ only: Object.keys(event.detail.page.scrollProps ?? {}) })
     })
   })

@@ -8,7 +8,7 @@ import { DateTime } from 'luxon'
 test.group('Home', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
-  test('authenticated users with an empty library see useful next actions on /app', async ({
+  test('authenticated users see an empty library and can open the catalog from /app', async ({
     browserContext,
     visit,
   }) => {
@@ -21,23 +21,15 @@ test.group('Home', (group) => {
     await browserContext.loginAs(user)
 
     const page = await visit('/app')
-    await page.assertTextContains('body', 'The screen is waiting')
-    await page.assertTextContains('body', 'Watched Time')
-    await page.assertTextContains('body', '00m')
-    await page.assertTextContains(
-      'body',
-      'Your library is empty. Search the catalog to add your first title.'
-    )
-    await page.assertTextContains('body', 'Movies')
-    await page.assertTextContains('body', 'Series')
-
-    const searchLink = page.getByRole('link', { name: 'Search the catalog' })
-    await searchLink.click()
+    await page.assertExists(page.getByLabel('Search your library'))
+    await page.assertExists(page.getByRole('banner').getByText('00m', { exact: true }))
+    await page.assertTextContains('body', 'No movies in your library yet.')
+    await page.assertTextContains('body', 'No series in your library yet.')
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Catalog' })
+      .click()
     await page.assertPath('/app/catalog/search')
-
-    const homeAgain = await visit('/app')
-    await homeAgain.getByRole('link', { name: 'View library' }).click()
-    await homeAgain.assertPath('/app/library')
   })
 
   test('authenticated users with library entries see a populated home summary on /app', async ({
@@ -75,13 +67,11 @@ test.group('Home', (group) => {
     await browserContext.loginAs(user)
 
     const page = await visit('/app')
-    await page.assertTextContains('body', 'The screen is waiting')
-    await page.assertTextContains('body', 'Watched Time')
-    await page.assertTextContains('body', '02h 50m')
-    await page.assertTextContains('body', 'Movies')
-    await page.assertTextContains('body', 'Series')
-    await page.assertTextContains('body', 'Up next from your library')
-    await page.assertTextContains('body', 'Heat')
-    await page.assertTextContains('body', 'Heat Vision and Jack')
+    await page.assertExists(page.getByLabel('Search your library'))
+    await page.assertExists(page.getByRole('banner').getByText('02h 50m', { exact: true }))
+    await page.assertExists(
+      page.getByRole('button', { name: 'Remove Heat from library', exact: true })
+    )
+    await page.assertExists(page.getByRole('link', { name: 'Heat Vision and Jack', exact: true }))
   })
 })

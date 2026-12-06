@@ -242,7 +242,7 @@ test.group('Library series episodes', (group) => {
     await page.goBack()
     await refreshedLibrary
     await page.assertPath('/app/library')
-    assert.equal(await progress.getAttribute('aria-valuenow'), '100')
+    await page.assertExists(progress.and(page.locator('[aria-valuenow="100"]')))
   })
 
   test('series progress is derived from watched marks when serialized', async ({

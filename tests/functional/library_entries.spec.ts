@@ -492,7 +492,10 @@ test.group('Library entries', (group) => {
 
     await browserContext.loginAs(user)
     const moviesPage = await visit('/app/library')
-    await moviesPage.getByRole('link', { name: 'Movies', exact: true }).click()
+    await moviesPage
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Movies', exact: true })
+      .click()
     await moviesPage
       .getByRole('button', {
         name: `Remove Scroll Movie ${pagination.perPage + 1} from library`,
@@ -821,7 +824,10 @@ test.group('Library entries', (group) => {
 
     await browserContext.loginAs(user)
     const seriesPage = await visit('/app/library')
-    await seriesPage.getByRole('link', { name: 'Series', exact: true }).click()
+    await seriesPage
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Series', exact: true })
+      .click()
     await seriesPage
       .getByRole('link', { name: `Scroll Series ${pagination.perPage + 1}`, exact: true })
       .scrollIntoViewIfNeeded()
